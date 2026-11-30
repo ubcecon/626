@@ -816,7 +816,7 @@
     "href": "iv/iv.html#testing-for-relevance-1",
     "title": "Instrumental Variables Estimation",
     "section": "Testing for Relevance",
-    "text": "Testing for Relevance\n\n\nCode\nfunction tiv(y,X,Z; b0 = ones(size(X,2)))\n    b = biv(y,X,Z)\n    u = y - X*b\n    V = var(u)*inv(X'*Z*inv(Z'*Z)*Z'*X)\n    π = X \\ Z\n    e = X - Z*π\n    se = inv(Z'*Z)*sum(ei^2*z*z' for (ei,z) in zip(e,eachrow(Z)))*inv(Z'*Z)\n    t1 = π[1,1]/sqrt(se[1,1])\n    return((b - b0)./sqrt.(diag(V)), t1)\nend\nn = 100\nS = 10_000\nplt = PlotlyLight.Plot()\nalpha = 0.001\nfor g in [1, 0.2, 0.1]\n    b_t1 = [tiv(sim(n,d=1,EZu=0,gamma=g)...) for _ in 1:S]\n    # crop outliers so figure looks okay\n    b = [bt[1][1] for bt in b_t1 if abs(bt[2][1])&gt;quantile(Normal(),1-alpha/2)]\n    b .= max.(b, -4)\n    b .= min.(b, 4)\n    println(\"γ=$g: retained $(length(b)) / $S simulations\")\n    plt(x=b, type=\"histogram\",name=\"γ=$g\")\nend\nfig=plt(x=randn(S), type=\"histogram\", name=\"Normal\")\n\nfig\n\n\nγ=1.0: retained 10000 / 10000 simulations\nγ=0.2: retained 9972 / 10000 simulations\nγ=0.1: retained 8539 / 10000 simulations"
+    "text": "Testing for Relevance\n\n\nCode\nfunction tiv(y,X,Z; b0 = ones(size(X,2)))\n    b = biv(y,X,Z)\n    u = y - X*b\n    V = var(u)*inv(X'*Z*inv(Z'*Z)*Z'*X)\n    π = X \\ Z\n    e = X - Z*π\n    se = inv(Z'*Z)*sum(ei^2*z*z' for (ei,z) in zip(e,eachrow(Z)))*inv(Z'*Z)\n    t1 = π[1,1]/sqrt(se[1,1])\n    return((b - b0)./sqrt.(diag(V)), t1)\nend\nn = 100\nS = 10_000\nplt = PlotlyLight.Plot()\nalpha = 0.001\nfor g in [1, 0.2, 0.1]\n    b_t1 = [tiv(sim(n,d=1,EZu=0,gamma=g)...) for _ in 1:S]\n    # crop outliers so figure looks okay\n    b = [bt[1][1] for bt in b_t1 if abs(bt[2][1])&gt;quantile(Normal(),1-alpha/2)]\n    b .= max.(b, -4)\n    b .= min.(b, 4)\n    println(\"γ=$g: retained $(length(b)) / $S simulations\")\n    plt(x=b, type=\"histogram\",name=\"γ=$g\")\nend\nfig=plt(x=randn(S), type=\"histogram\", name=\"Normal\")\n\nfig\n\n\nγ=1.0: retained 10000 / 10000 simulations\nγ=0.2: retained 9967 / 10000 simulations\nγ=0.1: retained 8480 / 10000 simulations"
   },
   {
     "objectID": "iv/iv.html#testing-for-relevance-2",
@@ -921,7 +921,7 @@
     "href": "iv/iv.html#simulation-high-bias",
     "title": "Instrumental Variables Estimation",
     "section": "Simulation: High Bias",
-    "text": "Simulation: High Bias\n\nezx = x-&gt;cdf(Normal(),x)\ny,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x-&gt;(1+x^3/10), ezx=ezx)\nplotTE(y,d,x,z,Δ,d0,d1, ezx=ezx)"
+    "text": "Simulation: High Bias\n\nhi_slope = 2*log(0.975/0.025)/π\nezx = x-&gt;1/(1+exp(-hi_slope*atan(x)))\ny,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x-&gt;(1+x^3/10), ezx = ezx)\nplotTE(y,d,x,z,Δ,d0,d1, ezx=ezx)"
   },
   {
     "objectID": "iv/iv.html#observations",
@@ -2979,7 +2979,7 @@
     "href": "iv/iv.html#simulation-low-bias-linear-ezx",
     "title": "Instrumental Variables Estimation",
     "section": "Simulation: Low Bias (Linear \\(E[Z|X]\\))",
-    "text": "Simulation: Low Bias (Linear \\(E[Z|X]\\))\n\nezx = x-&gt;cdf(Normal(),x/10)\ny,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x-&gt;(1+x^3/10), ezx = ezx)\nplotTE(y,d,x,z,Δ,d0,d1,  ezx = ezx)"
+    "text": "Simulation: Low Bias (Linear \\(E[Z|X]\\))\n\nezx = x-&gt;cdf(Normal(),x/10)\ny,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x-&gt;(1+x^2), ezx = ezx)\nplotTE(y,d,x,z,Δ,d0,d1,  ezx = ezx)"
   },
   {
     "objectID": "iv/iv.html#simulation-low-bias-constant-treatment-effect",
@@ -3582,5 +3582,26 @@
     "title": "Endogeneity",
     "section": "",
     "text": "Required: Song (2021) chapter 11\n\n\\[\n\\def\\Er{{\\mathrm{E}}}\n\\def\\En{{\\mathbb{En}}}\n\\def\\cov{{\\mathrm{Cov}}}\n\\def\\var{{\\mathrm{Var}}}\n\\def\\R{{\\mathbb{R}}}\n\\newcommand\\norm[1]{\\left\\lVert#1\\right\\rVert}\n\\def\\rank{{\\mathrm{rank}}}\n\\newcommand{\\inpr}{ \\overset{p^*_{\\scriptscriptstyle n}}{\\longrightarrow}}\n\\def\\inprob{{\\,{\\buildrel p \\over \\rightarrow}\\,}}\n\\def\\indist{\\,{\\buildrel d \\over \\rightarrow}\\,}\n\\DeclareMathOperator*{\\plim}{plim}\n\\]"
+  },
+  {
+    "objectID": "iv/iv.html#doubly-robust-conditional-late",
+    "href": "iv/iv.html#doubly-robust-conditional-late",
+    "title": "Instrumental Variables Estimation",
+    "section": "Doubly Robust Conditional LATE",
+    "text": "Doubly Robust Conditional LATE\n\nFor \\(V \\in \\{Y,D\\}\\), let \\(\\mu_{V,z}(x)=\\Er[V|Z=z,X=x]\\) and \\(p(x)=P(Z=1|X=x)\\).\nEstimate each instrument effect with the augmented inverse-probability weighted score: $$ V = {i=1}^n [ {V,1}(X_i)-{V,0}(X_i)\n\n] \\[\nand\n\\] _{DR}=. $$\nEstimates the complier-weighted LATE\nEach score is doubly robust: consistent if \\(p(X)\\) is correct, or if both conditional means are correct\n\noracle property : has same asymptotic distribution as when using the true \\(\\mu_{V,z}\\) and \\(p\\)\n\n\n\n\n\n\n\n\nNote\n\n\nGenerated with assistance of copilot.\n\n\n\n\n\nCode\nusing GLM, Random, StatsPlots\n\nfunction drlate(y, d, x, z; degree=5)\n    n = length(y)\n    u = x ./ std(x)\n    B = hcat([u .^ j for j in 0:degree]...)\n    Bp = hcat(ones(n), atan.(x))\n    fold = mod.(randperm(n), 2)\n    score_y = similar(y, Float64)\n    score_d = similar(y, Float64)\n\n    for k in 0:1\n        test = fold .== k\n        train = .!test\n        pfit = glm(Bp[train, :], z[train], Binomial(), LogitLink())\n        p = clamp.(predict(pfit, Bp[test, :]), 0.001, 0.999)\n        i1 = train .& z\n        i0 = train .& .!z\n\n        my1 = B[test, :] * (B[i1, :] \\ y[i1])\n        my0 = B[test, :] * (B[i0, :] \\ y[i0])\n        md1 = B[test, :] * (B[i1, :] \\ d[i1])\n        md0 = B[test, :] * (B[i0, :] \\ d[i0])\n\n        score_y[test] = my1 - my0 +\n            z[test] .* (y[test] - my1) ./ p -\n            (.!z[test]) .* (y[test] - my0) ./ (1 .- p)\n        score_d[test] = md1 - md0 +\n            z[test] .* (d[test] - md1) ./ p -\n            (.!z[test]) .* (d[test] - md0) ./ (1 .- p)\n    end\n    return mean(score_y) / mean(score_d)\nend\n\nfunction oracle_late(y, d, x, z, slope)\n    p = 1 ./ (1 .+ exp.(-slope .* atan.(x)))\n    σ = sqrt(2.5)\n    t0 = (x ./ 2) ./ σ\n    t1 = (x ./ 2 .+ 1) ./ σ\n    md0 = cdf.(Normal(), t0)\n    md1 = cdf.(Normal(), t1)\n    Δ = 1 .+ x.^3 ./ 10\n    my0 = Δ .* md0 .+ pdf.(Normal(), t0) ./ σ\n    my1 = Δ .* md1 .+ pdf.(Normal(), t1) ./ σ\n\n    score_y = my1 .- my0 +\n        z .* (y .- my1) ./ p -\n        (.!z) .* (y .- my0) ./ (1 .- p)\n    score_d = md1 .- md0 +\n        z .* (d .- md1) ./ p -\n        (.!z) .* (d .- md0) ./ (1 .- p)\n    return mean(score_y) / mean(score_d)\nend\n\nRandom.seed!(626)\nS = 50\nestimates = zeros(S, 2, 4)\nfor r in 1:S, (j, slope) in enumerate((0.1, 2*log(0.975/0.025)/π))\n    ezx = x-&gt;1/(1+exp(-slope*atan(x)))\n    s = sim(25_000, Δ=x-&gt;(1+x^3/10), ezx=ezx)\n    dr = drlate(s.y, s.d, s.x, s.z)\n    oracle = oracle_late(s.y, s.d, s.x, s.z, slope)\n    estimates[r, j, 1] = mean(s.Δ[s.d1 .&gt; s.d0])\n    estimates[r, j, 2] = b2sls(s.y, s.d, s.x, s.z)[2]\n    estimates[r, j, 3] = dr\n    estimates[r, j, 4] = oracle\nend\n\nmethods = [\"2SLS\", \"Doubly robust\", \"Oracle DR\"]\nlate_means = [mean(estimates[:, j, 1]) for j in 1:2]\np_low = violin(estimates[:, 1, 2:4], label=methods,\n    xticks=(1:3, methods), ylabel=\"LATE estimate\",\n    title=\"Low bias\", legend=false)\nhline!(p_low, [late_means[1]], color=:black, linestyle=:dash,\n    linewidth=2, label=\"Mean population LATE\")\n\np_high = violin(estimates[:, 2, 2:4], label=methods,\n    xticks=(1:3, methods), ylabel=\"LATE estimate\",\n    title=\"High bias\", legend=false)\nhline!(p_high, [late_means[2]], color=:black, linestyle=:dash,\n    linewidth=2, label=\"Mean population LATE\")\n\nplot(p_low, p_high, layout=(1, 2), size=(1200, 480),\n    plot_title=\"Sampling distributions across $S simulations\")"
+  },
+  {
+    "objectID": "iv/iv.html#doubly-robust-conditional-late-output",
+    "href": "iv/iv.html#doubly-robust-conditional-late-output",
+    "title": "Instrumental Variables Estimation",
+    "section": "Doubly Robust Conditional LATE",
+    "text": "Doubly Robust Conditional LATE"
+  },
+  {
+    "objectID": "iv/iv.html#simulation-low-bias-nearly-linear-ezx",
+    "href": "iv/iv.html#simulation-low-bias-nearly-linear-ezx",
+    "title": "Instrumental Variables Estimation",
+    "section": "Simulation: Low Bias (Nearly Linear \\(E[Z|X]\\))",
+    "text": "Simulation: Low Bias (Nearly Linear \\(E[Z|X]\\))\n\nezx = x-&gt;1/(1+exp(-0.1*atan(x)))\ny,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x-&gt;(1+x^3/10), ezx = ezx)\nplotTE(y,d,x,z,Δ,d0,d1,  ezx = ezx)"
   }
 ]

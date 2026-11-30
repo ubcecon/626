@@ -65,6 +65,8 @@ $$
 ## Errors in Variables
 
 - See problem set 6
+- @schennach2022 : surveys nonparametric and nonlinear identification of latent variables via measurement systems (extending beyond linear errors-in-variables)
+- @gillen2019 : shows how measurement error in experimental controls and covariates attenuates estimates and distorts correlations, and develops repeated-measurement techniques to correct for it
 
 ## Simultaneity Bias
 

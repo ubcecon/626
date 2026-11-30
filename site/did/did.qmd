@@ -1,5 +1,5 @@
 ---
-title: "Difference in Diffferences"
+title: "Difference in Differences"
 author: "Paul Schrimpf"
 date: last-modified
 execute:
@@ -59,7 +59,8 @@ $$
 \begin{align*}
 ATT & = \Er[y_{i1}(1) - \color{red}{y_{i1}(0)} | D_{i1} = 1] \\
 & = \Er[y_{i1}(1) - y_{i0}(0) | D_{i1} = 1] - \Er[\color{red}{y_{i1}(0)} - y_{i0}(0) | D_{i1}=1] \\
-& \text{ assume } \Er[\color{red}{y_{i1}(0)} - y_{i0}(0) | D_{i1}=1] =  \Er[y_{i1}(0) - y_{i0}(0) | D_{i1}=0] \\
+& \text{assume } \Er[\color{red}{y_{i1}(0)} - y_{i0}(0) \mid D_{i1}=1] \\
+& \qquad = \Er[y_{i1}(0) - y_{i0}(0) \mid D_{i1}=0] \\
 & = \Er[y_{i1}(1) - y_{i0}(0) | D_{i1} = 1] - \Er[y_{i1}(0) - y_{i0}(0) | D_{i1}=0] \\
 & = \Er[y_{i1} - y_{i0} | D_{i1}=1, D_{i0}=0] - \Er[y_{i1} - y_{i0} | D_{i1}=0, D_{i0}=0]
 \end{align*}
@@ -71,8 +72,14 @@ $$
   - built into the potential outcomes notation we used
   - relaxing would be allowing potential outcomes to depend on sequence of $D$ -- $y_{it}(D_{i0},D_{i1})$ (would require different estimator and assumptions)
 
-- Parallel trends: $\Er[\color{red}{y_{i1}(0)} - y_{i0}(0) |D_{i1}=1,D_{i0}=0] =  \Er[y_{i1}(0) - y_{i0}(0) | D_{i1}=0], D_{i0}=0]$
-  - not invariant to tranformations of $y$
+- Parallel trends:
+$$
+\begin{aligned}
+&\Er[\color{red}{y_{i1}(0)} - y_{i0}(0) \mid D_{i1}=1,D_{i0}=0] \\
+&\qquad = \Er[y_{i1}(0) - y_{i0}(0) \mid D_{i1}=0, D_{i0}=0]
+\end{aligned}
+$$
+  - not invariant to transformations of $y$
 
 ## Parallel Trends in Levels
 
@@ -181,9 +188,9 @@ growth_trend = -0.004
 data = DataFrame(group=String[], time=Int[], y=Float64[])
 for (g, initial) in enumerate(initials)
     y = initial
-    for t in 0:n_periods-1
+    for t in 1:n_periods
         push!(data, (group_names[g], t, y))
-        y *= growth[g] + growth_trend * t
+        y *= growth[g] + growth_trend * (t - 1)
     end
 end
 
@@ -199,11 +206,14 @@ plot_trends(data)
 
 ## Estimation
 
-:::.{incremental}
+::: {.incremental}
 
 - Plugin:
 $$
-\widehat{ATT} = \frac{ \sum_{i=1}^n (y_{i1} - y_{i0})D_{i1}(1-D_{i0})}{\sum_{i=1}^n D_{i1}(1-D_{i0})} -  \frac{ \sum_{i=1}^n (y_{i1} - y_{i0})(1-D_{i1})(1-D_{i0})}{\sum_{i=1}^n (1-D_{i1})(1-D_{i0})}
+\begin{aligned}
+\widehat{ATT} = &\; \frac{ \sum_{i=1}^n (y_{i1} - y_{i0})D_{i1}(1-D_{i0})}{\sum_{i=1}^n D_{i1}(1-D_{i0})} \\
+& -  \frac{ \sum_{i=1}^n (y_{i1} - y_{i0})(1-D_{i1})(1-D_{i0})}{\sum_{i=1}^n (1-D_{i1})(1-D_{i0})}
+\end{aligned}
 $$
 
 - Regression:
@@ -229,16 +239,23 @@ $$
 \begin{align*}
 ATT_{t,t-s} & = \Er[y_{it}(1) - \color{red}{y_{it}(0)} | D_{it} = 1, D_{it-s}=0] \\
 & = \Er[y_{it}(1) - y_{it-s}(0) | D_{it} = 1, D_{it-s}=0] - \\
-& \;\; -  \Er[\color{red}{y_{it}(0)} - y_{t-s}(0) | D_{it}=1, D_{it-s}=0]
+& \;\; -  \Er[\color{red}{y_{it}(0)} - y_{it-s}(0) | D_{it}=1, D_{it-s}=0]
 \end{align*}
 $$
 
-  - assume $\Er[\color{red}{y_{it}(0)} - y_{it-s}(0) | D_{it}=1,  D_{it-s}=0] = \Er[y_{it}(0) - y_{it-s}(0) | D_{it}=0, D_{it-s}=0]$
+  - assume
+$$
+\begin{aligned}
+&\Er[\color{red}{y_{it}(0)} - y_{it-s}(0) \mid D_{it}=1, D_{it-s}=0] \\
+&\qquad = \Er[y_{it}(0) - y_{it-s}(0) \mid D_{it}=0, D_{it-s}=0]
+\end{aligned}
+$$
 
 $$
-\begin{align*}
-ATT_{t,t-s}& = \Er[y_{it} - y_{it-s} | D_{it}=1, D_{it-s}=0] - \Er[y_{it} - y_{it-s} | D_{it}=0, D_{it-s}=0]
-\end{align*}
+\begin{aligned}
+ATT_{t,t-s} & = \Er[y_{it} - y_{it-s} \mid D_{it}=1, D_{it-s}=0] \\
+& \quad - \Er[y_{it} - y_{it-s} \mid D_{it}=0, D_{it-s}=0]
+\end{aligned}
 $$
 - Similarly, can identify various other interpretable average
 treatment effects conditional on being treated at some times and not others
@@ -258,15 +275,19 @@ When will $\hat{\beta}^{FE}$ consistently estimate some interpretable conditiona
 - As on problem set 6,
 $$
 \begin{align*}
-\hat{\beta} = & \sum_{i=1,t=1}^{n,T} y_{it} \overbrace{\frac{\tilde{D}_{it}}{ \sum_{i,t} \tilde{D}_{it}^2 }}^{\hat{\omega}_{it}(D_it)} \\
-= & \sum_{i=1,t=1}^{n,T} y_{it}(0) \hat{\omega}_{it}(D_it) + \sum_{i=1,t=1}^{n,T} D_{it} (y_{it}(1) - y_{it}(0)) \hat{\omega}_{it}(D_it)
+\hat{\beta} = & \sum_{i=1,t=1}^{n,T} y_{it}\, \hat{\omega}_{it},
+\qquad \hat{\omega}_{it} = \frac{\tilde{D}_{it}}{ \sum_{i,t} \tilde{D}_{it}^2 } \\
+= & \sum_{i=1,t=1}^{n,T} y_{it}(0) \hat{\omega}_{it}(D_{it}) \\
+& + \sum_{i=1,t=1}^{n,T} D_{it} (y_{it}(1) - y_{it}(0)) \hat{\omega}_{it}(D_{it})
 \end{align*}
 $$
 where
 $$
 \begin{align*}
-\tilde{D}_{it} & = D_{it} - \frac{1}{n} \sum_{j=1}^n (D_{jt} - \frac{1}{T} \sum_{s=1}^T D_{js}) - \frac{1}{T} \sum_{s=1}^T D_{is} \\
-& = D_{it} - \frac{1}{n} \sum_{j=1}^n D_{jt} - \frac{1}{T} \sum_{s=1}^T D_{is} + \frac{1}{nT} \sum_{j,s} D_{js}
+\tilde{D}_{it} & = D_{it} - \frac{1}{n} \sum_{j=1}^n \Big(D_{jt} - \frac{1}{T} \sum_{s=1}^T D_{js}\Big) \\
+& \qquad - \frac{1}{T} \sum_{s=1}^T D_{is} \\
+& = D_{it} - \frac{1}{n} \sum_{j=1}^n D_{jt} - \frac{1}{T} \sum_{s=1}^T D_{is} \\
+& \qquad + \frac{1}{nT} \sum_{j,s} D_{js}
 \end{align*}
 $$
 
@@ -279,7 +300,8 @@ $$
 ## Weights
 
 ```{julia}
-using Statistics
+using Statistics, Random
+Random.seed!(626)
 function assigntreat(n,T;portiontreated=vcat(zeros(T ÷ 2), 0.5, zeros(T - (T ÷ 2) - 1)))
   treated = falses(n,T)
   for t=2:T
@@ -307,7 +329,7 @@ sum(y.*weights(D))
 n,T = size(D)
 using DataFrames, FixedEffectModels, RegressionTables
 df = DataFrame(id = vec((1:n)*ones(Int,T)'), t = vec(ones(Int,n)*(1:T)'), y = vec(y), D=vec(D))
-m=reg(df, @formula(y ~ D + fe(t) + fe(id)))
+m=reg(df, @formula(y ~ D + fe(t) + fe(id)), Vcov.cluster(:id))
 regtable(m, render=AsciiTable())
 ```
 
@@ -475,7 +497,7 @@ plotGAT(ATT,D)
 ```{julia}
 #| echo: true
 #| code-fold: false
-m=reg(df, @formula(y ~ D + fe(t) + fe(id)))
+m=reg(df, @formula(y ~ D + fe(t) + fe(id)), Vcov.cluster(:id))
 regtable(m, render=AsciiTable())
 ```
 
@@ -483,6 +505,8 @@ regtable(m, render=AsciiTable())
 ## When to worry
 
 - If multiple treatment times and treatment heterogeneity
+- Why? @goodmanbacon2021 and @dd2020 show TWFE is a weighted average of all $2\times 2$ DiDs, including "forbidden comparisons" using already-treated units as controls
+  - When treatment effects vary over time, subtracting already-treated units' changes can produce negative weights
 - Even if weights do not have wrong sign, the fixed effects estimate is hard to interpret
 - Same logic applies more generally -- not just to time
   - E.g. if have group effects, some treated units in multiple groups,
@@ -495,19 +519,23 @@ regtable(m, render=AsciiTable())
 - Follow identification
 $$
 \begin{align*}
-ATT_{t,t-s}& = \Er[y_{it} - y_{it-s} | D_{it}=1, D_{it-s}=0] - \Er[y_{it} - y_{it-s} | D_{it}=0, D_{it-s}=0]
+ATT_{t,t-s} & = \Er[y_{it} - y_{it-s} \mid D_{it}=1, D_{it-s}=0] \\
+& \quad - \Er[y_{it} - y_{it-s} \mid D_{it}=0, D_{it-s}=0]
 \end{align*}
 $$
 and estimate
 $$
 \begin{align*}
-\widehat{ATT}_{t,t-s} = & \frac{\sum_i y_{it} D_{it}(1-D_{it-s})}{\sum_i D_{it}(1-D_{it-s})} \\
-& - \frac{\sum_i y_{it} (1-D_{it})(1-D_{it-s})}{\sum_i (1-D_{it})(1-D_{it-s})}
+\widehat{ATT}_{t,t-s} = & \frac{\sum_i (y_{it} - y_{it-s}) D_{it}(1-D_{it-s})}{\sum_i D_{it}(1-D_{it-s})} \\
+& - \frac{\sum_i (y_{it} - y_{it-s}) (1-D_{it})(1-D_{it-s})}{\sum_i (1-D_{it})(1-D_{it-s})}
 \end{align*}
 $$
 and perhaps some average, e.g. (there are other reasonable weighted averages)
 $$
-\sum_{t=1}^T \frac{\sum_i D_{it}}{\sum_{i,s} D_{i,s}} \frac{1}{t-1} \sum_{s=1}^{t-1} \widehat{ATT}_{t,t-s}
+\begin{aligned}
+& \sum_{t=2}^T \frac{\sum_i D_{it}}{\sum_{i,s} D_{i,s}} \\
+& \qquad \times \frac{1}{t-1} \sum_{s=1}^{t-1} \widehat{ATT}_{t,t-s}
+\end{aligned}
 $$
   - Inference? Optimal?
 
@@ -527,7 +555,7 @@ $$
       3. $(0, 1, 1, 1, 1, 1, 1, 1, 1)$
 - Flexible conditional expectation
 $$
-\Er[y_{it}|t, D_{i1}=d_1, ..., D_{iT}=d_T] = \sum{c, s} \beta_{c,s} \mathbbm{1}\{cohort(i)=c,s=t\}
+\Er[y_{it}|t, D_{i1}=d_1, ..., D_{iT}=d_T] = \sum_{c, s} \beta_{c,s} 1\{cohort(i)=c,s=t\}
 $$
 
 
@@ -590,7 +618,7 @@ plotEy(m)
   - Typical to report differences between $t$ and last period before treatment in "event study" figure
 
 - Groups:
-  - For ATT for cohort 3 at time 2, should cohort 1 or cohort 2 or both be used a controls?
+  - For ATT for cohort 3 at time 2, should cohort 1 or cohort 2 or both be used as controls?
 
 ## Event Study
 
@@ -605,7 +633,9 @@ function ploteventstudy(m,dfc)
     ttdict = Dict(ttdf.cohort .=> ttdf.treattime)
     treattime= [ttdict[c] for c in cohort]
     rtt = time .- treattime
-    controlgroup = cohort[ismissing.(treattime)][1]
+    never_treated = ismissing.(treattime)
+    any(never_treated) || error("ploteventstudy requires a never-treated cohort")
+    controlgroup = cohort[never_treated][1]
     ATT = zeros(length(ey))
     se = zeros(length(ey))
     for (i,(c,t)) in enumerate(zip(cohort, time))
@@ -629,6 +659,8 @@ ploteventstudy(m,dfc)
 
 ## Regression with Cohort Interactions {.smaller}
 
+- Setting `"untreated"` as the base category pools all untreated unit-periods (never-treated and not-yet-treated) as controls (cf. @sun2021, which uses never-treated or last-treated cohorts)
+
 ```{julia}
 m=reg(dfc, @formula(y ~ DCt + fe(id) + fe(t)), Vcov.cluster(:id), contrasts=Dict(:DCt=>DummyCoding(base="untreated")))
 regtable(m, render=AsciiTable())
@@ -648,7 +680,10 @@ regtable(m, render=AsciiTable())
 - Parallel trends assumption
 
 $$
-\Er[\color{red}{y_{it}(0)} - y_{it-s}(0) | D_{it}=1,  D_{it-s}=0] = \Er[y_{it}(0) - y_{it-s}(0) | D_{it}=0, D_{it-s}=0]
+\begin{aligned}
+&\Er[\color{red}{y_{it}(0)} - y_{it-s}(0) \mid D_{it}=1, D_{it-s}=0] \\
+&\qquad = \Er[y_{it}(0) - y_{it-s}(0) \mid D_{it}=0, D_{it-s}=0]
+\end{aligned}
 $$
 
 - More plausible if there are parallel pre-trends
@@ -679,17 +714,17 @@ $$
 - Assume: $(y_{i1}, ..., y_{iT}, D_{i1},..., D_{iT})$ i.i.d. across $i$ with finite second moments
 - Let
 $$
-\tau^{1t}_{r,s} = \Er[y_{ir}|D_{it}=1, D_{ir}=0, D_{is}=0]
-$$
-$$
-\tau^{0t}_{r,s} = \Er[y_{ir}|D_{it}=0, D_{ir}=0, D_{is}=0]
+\begin{aligned}
+\tau^{1t}_{r,s} &= \Er[y_{ir} - y_{is} \mid D_{it}=1, D_{ir}=0, D_{is}=0] \\
+\tau^{0t}_{r,s} &= \Er[y_{ir} - y_{is} \mid D_{it}=0, D_{ir}=0, D_{is}=0]
+\end{aligned}
 $$
 - Plugin estimators
 $$
-\hat{\tau}^{1t}_{r,s} = \frac{\sum_i y_{ir} D_{it}(1-D_{ir})(1-D_{is})} {\sum_i D_{it}(1-D_{ir})(1-D_{is})}
-$$
-$$
-\hat{\tau}^{0t}_{r,s} = \frac{\sum_i y_{ir} (1-D_{it})(1-D_{ir})(1-D_{is})} {\sum_i (1-D_{it})(1-D_{ir})(1-D_{is})}
+\begin{aligned}
+\hat{\tau}^{1t}_{r,s} &= \frac{\sum_i (y_{ir} - y_{is}) D_{it}(1-D_{ir})(1-D_{is})} {\sum_i D_{it}(1-D_{ir})(1-D_{is})} \\[4pt]
+\hat{\tau}^{0t}_{r,s} &= \frac{\sum_i (y_{ir} - y_{is}) (1-D_{it})(1-D_{ir})(1-D_{is})} {\sum_i (1-D_{it})(1-D_{ir})(1-D_{is})}
+\end{aligned}
 $$
 
 ## Testing for Pre-trends
@@ -697,8 +732,12 @@ $$
 - Note:
 $$
 \begin{align*}
-\hat{\tau}^{1t}_{r,s} - \tau^{1t}_{r,s} = & \frac{\frac{1}{n}\sum_i y_{ir} D_{it}(1-D_{ir})(1-D_{is}) - \Er[y_{ir} D_{it}(1-D_{ir})(1-D_{is})]}{\Er[D_{it}(1-D_{ir})(1-D_{is})]} + \\
-& + \frac{\Er[y_{it} D_{it}(1-D_{ir})(1-D_{is})]}{\Er[D_{it}(1-D_{ir})(1-D_{is})]^2} \left(\frac{1}{n} \sum_i D_{it}(1-D_{ir})(1-D_{is}) - \Er[D_{it}(1-D_{ir})(1-D_{is})] \right)
+\hat{\tau}^{1t}_{r,s} - \tau^{1t}_{r,s}
+= &\; \frac{\frac{1}{n}\sum_i (y_{ir} - y_{is}) D_{it}(1-D_{ir})(1-D_{is})}{\Er[D_{it}(1-D_{ir})(1-D_{is})]} \\
+& - \frac{\Er[(y_{ir} - y_{is}) D_{it}(1-D_{ir})(1-D_{is})]}{\Er[D_{it}(1-D_{ir})(1-D_{is})]} \\
+& - \frac{\Er[(y_{ir} - y_{is}) D_{it}(1-D_{ir})(1-D_{is})]}{\Er[D_{it}(1-D_{ir})(1-D_{is})]^2} \\
+& \quad \times \Big(\tfrac{1}{n}\sum_i D_{it}(1-D_{ir})(1-D_{is}) - \Er[D_{it}(1-D_{ir})(1-D_{is})]\Big) \\
+& + o_p(n^{-1/2})
 \end{align*}
 $$
 and similar expression for $\hat{\tau}^{0t}_{r,s}$
@@ -711,7 +750,7 @@ $$
 \begin{align*}
 \sqrt{n} \left[
 \begin{pmatrix} \hat{\tau}^{13}_{2,1} - \hat{\tau}^{03}_{2,1} \\
-\underbrace{\hat{\tau}^{13}_{3,2} - \hat{\tau}^{03}_{3,2}}_{\widehat{ATT}_{3,2}}
+\widehat{ATT}_{3,2}
 \end{pmatrix} -
 \begin{pmatrix}
 \tau^{13}_{2,1} - \tau^{03}_{2,1} \\
@@ -721,25 +760,200 @@ ATT_{3,2}
 \end{align*}
 $$
 
-- Distribution of $\widehat{ATT}_{3,2}$ conditional on fail to reject
+- Distribution of $\widehat{ATT}_{3,2}$ conditional on failing to reject
 $\tau^{13}_{2,1} - \tau^{03}_{2,1} = 0$ is a truncated normal
 
 - @roth2022 : test can have low power, and in plausible violations, $\widehat{ATT}_{3,2}$ conditional on failing to reject is biased
+
+## Testing for Pretrends: Simulation
+
+- Balanced panel, $T=6$; treated for $t \ge T_0=4$, base period $t=3$:
+$$
+y_{it}=\alpha_i+\lambda_t+\phi_t D_i+\varepsilon_{it},\qquad
+\phi_t=\begin{cases}\delta_{pre}(t-3), & t\le 3\\[2pt] \delta_{post}(t-3), & t>3\end{cases}
+$$
+- **Parallel pre-trends** hold iff $\delta_{pre}=0$ ($\phi_1=\phi_2=0$). **Parallel post-trends** hold when $\phi_t$ ($t>3$) is purely the treatment effect (not a trend violation in $y_{it}(0)$).
+- **Estimand**: average post-treatment effect over $t\in\{4,5,6\}$,
+  $$\overline{ATT} = \frac{1}{3}\sum_{t=4}^6 \phi_t = \bar h\,\delta_{post},\qquad \bar h = \frac{1+2+3}{3} = 2$$
+  where $\bar h=2$ is the average post-treatment horizon ($t-3$).
+- Event study (base period $3$, cluster-robust SEs); $\widehat{ATT}=\frac{1}{3}\sum_{t=4}^6\hat\beta_t$. Pretest is a 5% test of $H_0:\beta_2=0$.
+
+```{julia}
+#| code-fold: true
+using Random, Statistics, LinearAlgebra, Distributions, Plots, StatsPlots
+Random.seed!(626)
+
+function drawpanel(n; T=6, T0=4, p=0.5, delta_pre=0.0, delta_post=0.0, sigma=1.0, sigma_a=1.0)
+    base = T0 - 1
+    a = sigma_a .* randn(n)
+    Di = rand(n) .< p
+    lam = 0.1 .* collect(1:T)
+    y = Matrix{Float64}(undef, n, T)
+    for t in 1:T
+        phi = t < base ? delta_pre*(t-base) : (t > base ? delta_post*(t-base) : 0.0)
+        y[:,t] = a .+ lam[t] .+ (Di .* phi) .+ sigma .* randn(n)
+    end
+    return Di, y
+end
+
+function eventstudy(Di, y, base)
+    n, T = size(y); nD = count(Di); p = nD/n
+    ybarD = [mean(@view y[Di,t]) for t in 1:T]
+    ybarC = [mean(@view y[.!Di,t]) for t in 1:T]
+    Delta = ybarD .- ybarC
+    psi = zeros(n, T)
+    psi[Di,  :] =  (y[Di,  :] .- ybarD') ./ p
+    psi[.!Di,:] = -(y[.!Di,:] .- ybarC') ./ (1-p)
+    periods = [t for t in 1:T if t != base]
+    beta = [Delta[t]-Delta[base] for t in periods]
+    psiB = hcat([psi[:,t] .- psi[:,base] for t in periods]...)
+    return periods, beta, (psiB' * psiB)/n^2      # cluster-robust covariance
+end
+
+function lead_att(Di, y, lead, postP, base)
+    periods, beta, V = eventstudy(Di, y, base)
+    il = findfirst(==(lead), periods)
+    ip = [findfirst(==(t), periods) for t in postP]
+    w  = ones(length(ip))/length(ip)
+    return beta[il], sqrt(V[il,il]), dot(w, beta[ip]), sqrt(dot(w, V[ip,ip], w))
+end
+
+function summary(n, R, dpre, dpost)
+    est = hbar*dpost
+    z = Float64[]; sl = Float64[]; A = Float64[]; SA = Float64[]
+    for r in 1:R
+        Di, y = drawpanel(n; T=T, T0=T0, delta_pre=dpre, delta_post=dpost)
+        l, s, a, sa = lead_att(Di, y, lead, postP, base)
+        push!(z,l); push!(sl,s); push!(A,a); push!(SA,sa)
+    end
+    pass = abs.(z./sl) .<= 1.96
+    return (power=1-mean(pass), bias_pass=mean(A[pass])-est,
+            cov_all=mean(abs.(A.-est)./SA .<= 1.96),
+            cov_pass=mean(abs.(A[pass].-est)./SA[pass] .<= 1.96))
+end
+
+n, T, T0 = 200, 6, 4
+base, lead, postP = T0-1, 2, [4,5,6]
+hbar = sum(postP .- base)/length(postP)   # = 2
+R = 3000
+
+# calibrate delta_pre to 50% and 80% pretest power
+dgrid = 0.2:0.025:0.7
+gs = [summary(n, 2000, d, 0.2) for d in dgrid]
+pw = [g.power for g in gs]; cvg = [g.cov_pass for g in gs]
+d50 = dgrid[argmin(abs.(pw .- 0.5))]
+d80 = dgrid[argmin(abs.(pw .- 0.8))]
+```
+
+## Testing for Pretrends: Joint Distribution
+
+- Here $\delta_{pre}=0$ and $\delta_{post}=0$: **parallel pre-trends hold**, **parallel post-trends hold**, and the treatment effect is $0$
+- $(\hat\beta_2,\widehat{ATT})$ are jointly normal centered at $(0,0)$, with correlation $\approx+0.6$
+- The correlation is mechanical: both $\hat\beta_2$ and $\widehat{ATT}$ subtract the same base period $t=3$
+
+## Testing for Pretrends: Joint Distribution
+
+```{julia}
+#| code-fold: true
+lead0 = zeros(R); selead0 = zeros(R); att0 = zeros(R)
+for r in 1:R
+    Di, y = drawpanel(n; T=T, T0=T0)
+    lead0[r], selead0[r], att0[r], _ = lead_att(Di, y, lead, postP, base)
+end
+pass0 = abs.(lead0 ./ selead0) .<= 1.96
+println("corr = ", round(cor(lead0, att0), digits=3))
+sc = Plots.scatter(lead0[pass0], att0[pass0], alpha=0.4, ms=2, c=:steelblue, markerstrokewidth=0,
+                   label="pass", xlabel="pre-trend lead", ylabel="ATT estimate",
+                   title="Joint distribution under the null", size=(950,520), margin=5mm)
+Plots.scatter!(sc, lead0[.!pass0], att0[.!pass0], alpha=0.4, ms=2, c=:salmon,
+               label="fail", markerstrokewidth=0)
+Plots.hline!(sc, [0]; c=:black, ls=:dash, label=false)
+Plots.vline!(sc, [0]; c=:black, ls=:dash, label=false)
+sc
+```
+
+## Testing for Pretrends: Conditioning on Passing
+
+- Here $\delta_{pre}=d_{50}>0$ (50% pretest power) and $\delta_{post}=0.2$ (estimand $\overline{ATT}=0.40$): **parallel pre-trends fail** ($\Er[\hat\beta_2]=-\delta_{pre}<0$), while **parallel post-trends hold** (unconditional $\widehat{ATT}$ is unbiased)
+- Passing ($|\hat\beta_2/\widehat{SE}|\le 1.96$) truncates the negative tail of $\hat\beta_2$, pulling $\hat\beta_2$ up toward $0$; with $\rho>0$, this pulls $\widehat{ATT}$ up from $0.40$ to $0.48$
+
+## Testing for Pretrends: Conditioning on Passing
+
+```{julia}
+#| code-fold: true
+dpre_fig, dpost_fig = d50, 0.2
+L = Float64[]; SL = Float64[]; Aa = Float64[]; SAa = Float64[]
+for r in 1:5000
+    Di, y = drawpanel(n; T=T, T0=T0, delta_pre=dpre_fig, delta_post=dpost_fig)
+    l, s, a, sa = lead_att(Di, y, lead, postP, base)
+    push!(L,l); push!(SL,s); push!(Aa,a); push!(SAa,sa)
+end
+passf = abs.(L./SL) .<= 1.96
+est = hbar*dpost_fig
+mu_l = mean(L); sd_l = std(L); mu_a = mean(Aa); sd_a = std(Aa); rho = cor(L, Aa)
+c0 = 1.96*sd_l
+ys = range(mu_a - 0.6, mu_a + 0.6, length=400)
+xs = range(-c0, c0, length=400)
+fx = exp.(.-(xs .- mu_l).^2 ./ (2sd_l^2)) ./ (sd_l*sqrt(2pi))
+syc = sd_a*sqrt(1-rho^2)
+fd = [sum(fx .* exp.(.-0.5.*((y .- (mu_a .+ rho*sd_a/sd_l.*(xs .- mu_l)))./syc).^2) ./ (syc*sqrt(2pi))) .* (2c0/400) for y in ys]
+fd ./= sum(fd).*(ys[2]-ys[1])
+plt2 = Plots.stephist(Aa, bins=50, normed=true, alpha=0.4, c=:steelblue,
+                      label="all", xlabel="ATT estimate", ylabel="density",
+                      title="Conditioning on passing shifts ATT", size=(950,520), margin=5mm)
+Plots.stephist!(plt2, Aa[passf], bins=50, normed=true, alpha=0.6, c=:darkorange, label="passed")
+Plots.plot!(plt2, ys, fd; c=:black, lw=2, label="truncated normal")
+Plots.vline!(plt2, [est]; c=:gray, ls=:dash, lw=2, label="estimand")
+plt2
+```
+
+## Testing for Pretrends: Bias and Undercoverage
+
+- **Parallel pre-trends fail** ($\delta_{pre}$ calibrated to 50% or 80% pretest power), while **parallel post-trends hold** ($\delta_{post}=0.2$, estimand $\overline{ATT}=0.40$; unconditional $\widehat{ATT}$ is unbiased with 95% coverage)
+- Conditioning on passing adds $\approx20\%$ / $\approx35\%$ bias; coverage falls to $\approx90\%$ (a selection effect from pretesting, not a post-trend violation)
+
+```{julia}
+#| code-fold: true
+for (lbl, d) in (("≈50%", d50), ("≈80%", d80))
+    s = summary(n, 6000, d, 0.2)
+    println("power ", lbl, ":  bias|pass=", round(s.bias_pass,digits=3),
+            " (", round(100*s.bias_pass/(hbar*0.2),digits=0), "% of estimand)",
+            "   coverage|pass=", round(s.cov_pass,digits=3))
+end
+```
+
+## Testing for Pretrends: Coverage
+
+- Varying $\delta_{pre}\in[0.2,0.7]$ (**parallel pre-trends fail**) with $\delta_{post}=0.2$ (**parallel post-trends hold**, estimand $\overline{ATT}=0.40$): higher pretest power worsens conditional coverage
+
+```{julia}
+#| code-fold: true
+plt3 = Plots.plot(pw, cvg; c=:red, lw=2, marker=:circle, label="coverage | pass",
+                  ylims=(0.8,1.0), xlabel="pretest power", ylabel="coverage",
+                  title="Coverage of the 95% CI after pretesting", legend=:topright,
+                  size=(950,520), margin=5mm)
+Plots.hline!(plt3, [0.95]; c=:gray, ls=:dot, label="nominal 95%")
+plt3
+```
 
 ## Bounds from Pre-trends
 
 - Let $\Delta$ be violation of parallel trends
 $$
-\Delta = \Er[\color{red}{y_{it}(0)} - y_{it-1}(0) | D_{it}=1,  D_{it-1}=0] - \Er[y_{it}(0) - y_{it-1}(0) | D_{it}=0, D_{it-1}=0]
+\begin{aligned}
+\Delta = &\; \Er[\color{red}{y_{it}(0)} - y_{it-1}(0) \mid D_{it}=1, D_{it-1}=0] \\
+& - \Er[y_{it}(0) - y_{it-1}(0) \mid D_{it}=0, D_{it-1}=0]
+\end{aligned}
 $$
 
 - Assume $\Delta$ is bounded by deviation from parallel of pre-trends
 $$
-|\Delta| \leq M \max_{r} \left\vert \tau^{1t}_{t-r,t-r-1} - \tau^{0t}_{t-r,t-r-1} \right\vert
+|\Delta| \leq M \max_{r \geq 1} \left\vert \tau^{1t}_{t-r,t-r-1} - \tau^{0t}_{t-r,t-r-1} \right\vert
 $$
 for some chosen $M$
 
 - See @rambachan2023
+- On inference that conditions on the pretest: @mikhaeil2026
 
 
 ## Reading

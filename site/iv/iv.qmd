@@ -563,6 +563,7 @@ function plotTE(y,d,x,z,Δ,d0,d1; ezx=x->cdf(Normal(),x))
     title!("Observed Data")
     xs = sort(x)
     pz=plot(xs,ezx.(xs), xlabel="x",ylabel="P(Z=1|X)",title="P(Z|X)",legend=:none)
+    ylims!(pz, -0.2, 1.2)
     xlims!(pz, quantile(x,[0.01,0.99])...)
 
     n = length(z)
@@ -592,7 +593,7 @@ y,x,z,d,Δ,d0,d1 = sim(25_000, Δ=x->(1+x^3/10), ezx = ezx)
 plotTE(y,d,x,z,Δ,d0,d1,  ezx = ezx)
 ```
 
-## Simulation: Low Bias (Constant Treatment Effect)
+## Simulation: Low Bias (Constant E[Treatment Effect|X])
 
 ```{julia}
 #| echo: true
@@ -626,24 +627,29 @@ plotTE(y,d,x,z,Δ,d0,d1, ezx=ezx)
 
 - For $V \in \{Y,D\}$, let $\mu_{V,z}(x)=\Er[V|Z=z,X=x]$ and $p(x)=P(Z=1|X=x)$.
 - Estimate each instrument effect with the augmented inverse-probability weighted score:
+
 $$
 \hat{\tau}_V = \frac{1}{n}\sum_{i=1}^n \left[
 \hat{\mu}_{V,1}(X_i)-\hat{\mu}_{V,0}(X_i)
 + \frac{Z_i(V_i-\hat{\mu}_{V,1}(X_i))}{\hat p(X_i)}
-- \frac{(1-Z_i)(V_i-\hat{\mu}_{V,0}(X_i))}{1-\hat p(X_i)}
-\right]
+- \frac{(1-Z_i)(V_i-\hat{\mu}_{V,0}(X_i))}{1-\hat p(X_i)} \right]
 $$
+
 and
+
 $$
 \hat{\tau}_{DR}=\frac{\hat{\tau}_Y}{\hat{\tau}_D}.
 $$
 
-- Estimates the complier-weighted LATE
-- Each score is doubly robust: consistent if $p(X)$ is correct, or if both conditional means are correct
+## Doubly Robust Conditional LATE
+
+- $\hat{\tau}_{DR} \inprob \frac{\Er\left[ \Er[Y(1) - Y(0) | X, D(1) > D(0)]
+  P(D(1)>D(0)|X) \right] }{P(D(1) > D(0))}$, the complier-weighted LATE
+- Each score is doubly robust: consistent if $p(X)$ is consistent, or if both conditional means are consistent
   - oracle property : has same asymptotic distribution as when using the true $\mu_{V,z}$ and $p$
 
 ::: {.callout-note}
-Generated with assistance of copilot.
+Code generated with assistance of copilot.
 :::
 
 ```{julia}
